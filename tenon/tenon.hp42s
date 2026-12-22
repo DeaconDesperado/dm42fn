@@ -12,6 +12,10 @@
 @     -> PnlW=11.375  (R/S)
 @     -> PnlH=20.375             (XEQ "IMP" -> 20 3/8)
 @
+@ Angled bracket with through-tenons:
+@   XEQ "BRKT"                   (INPUT U, S, OU, OS, T)
+@     -> AANG, UANG, SHLD, TOTL  (R/S between)
+@
 @ Decimal to fraction:
 @   11.375 XEQ "IMP"             (-> Z=11 Y=3 X=8)
 @   XEQ "METRC"                  (-> X=11.375)
@@ -31,7 +35,7 @@
 
 @ --------------------------------------------
 @ TENON - Master menu entry point
-@ Page 1: IMP METRC RPANL TNSET
+@ Page 1: IMP METRC RPANL BRKT TNSET
 @ --------------------------------------------
 LBL "TENON"
 FC? 09
@@ -44,6 +48,8 @@ KEY 1 XEQ "IMP"
 KEY 2 XEQ "METRC"
 "RPANL"
 KEY 3 XEQ "RPANL"
+"BRKT"
+KEY 4 XEQ "BRKT"
 "TNSET"
 KEY 5 XEQ "TNSET"
 LBL 10
@@ -111,6 +117,62 @@ RCL "Pw"
 +
 STO "PnlH"
 VIEW "PnlH"
+STOP
+RTN
+END
+
+@ --------------------------------------------
+@ BRKT - Angled Through-Tenon Bracket Layout
+@ Computes miter angles, shoulder length, and
+@ overall length (including angled tenons) for
+@ a diagonal brace meeting a wall/upright and
+@ desktop/shelf of thickness T.
+@
+@ Effective legs: B = U - OU, A = S - OS
+@   SHLD = sqrt(A^2 + B^2)
+@   AANG = atan2(B, A), UANG = 90 - AANG
+@   TOTL = SHLD + T/sin(AANG) + T/sin(UANG)
+@
+@ INPUT: U, S, OU, OS, T
+@ Displays: AANG, UANG, SHLD, TOTL (R/S between)
+@ Stores: AANG, UANG, SHLD, TOTL
+@ --------------------------------------------
+LBL "BRKT"
+DEG
+INPUT "U"
+INPUT "S"
+INPUT "OU"
+INPUT "OS"
+INPUT "T"
+RCL "U"
+RCL- "OU"
+RCL "S"
+RCL- "OS"
+->POL
+STO "SHLD"
+X<>Y
+STO "AANG"
+90
+RCL- "AANG"
+STO "UANG"
+RCL "T"
+RCL "AANG"
+SIN
+/
+RCL "T"
+RCL "UANG"
+SIN
+/
++
+RCL+ "SHLD"
+STO "TOTL"
+VIEW "AANG"
+STOP
+VIEW "UANG"
+STOP
+VIEW "SHLD"
+STOP
+VIEW "TOTL"
 STOP
 RTN
 END

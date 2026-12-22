@@ -1,6 +1,6 @@
 # TENON — Woodworking Joinery Calculator Suite for DM42
 
-A set of HP-42S/DM42 programs for dimensioning frame-and-panel joinery and woodshop calculations. Default parameters are based on the Ogee 91-501 rail-and-stile router bit set (7/16" groove depth, 1/4" slot thickness).
+A set of HP-42S/DM42 programs for dimensioning frame-and-panel joinery, angled through-tenon brackets, and woodshop calculations. Default parameters are based on the Ogee 91-501 rail-and-stile router bit set (7/16" groove depth, 1/4" slot thickness).
 
 ## Quick Start
 
@@ -10,6 +10,21 @@ XEQ "TNSET"                    @ initialize defaults (run once)
   -> Rcut=11.375               @ XEQ "IMP" -> Z=11, Y=3, X=8
   R/S -> PnlW=11.375           @ (same as Rcut)
   R/S -> PnlH=20.375           @ XEQ "IMP" -> Z=20, Y=3, X=8
+```
+
+Angled through-tenon bracket:
+
+```
+XEQ "BRKT"                     @ prompt for U, S, OU, OS, T
+  U=10.5  R/S                  @ upright/wall span
+  S=13.5  R/S                  @ shelf/desktop span
+  OU=1.5  R/S                  @ upright offset
+  OS=1.5  R/S                  @ shelf/desktop offset
+  T=0.75  R/S                  @ wall & desktop member thickness
+    -> AANG=36.8699            @ desktop-end angle (R/S)
+    -> UANG=53.1301            @ upright-end angle (R/S)
+    -> SHLD=15.0               @ shoulder-to-shoulder length (R/S)
+    -> TOTL=17.1875            @ XEQ "IMP" -> Z=17, Y=3, X=16 (17 3/16")
 ```
 
 Decimal to fraction:
@@ -28,6 +43,7 @@ Or use the menu: `XEQ "TENON"` then press a menu key.
 | Program | Description | Inputs | Outputs |
 |---------|-------------|--------|---------|
 | **RPANL** | Raised panel door dimensions | Y=Tw, X=Th | Rcut, PnlW, PnlH (VIEW/STOP) |
+| **BRKT** | Angled through-tenon bracket layout | INPUT U, S, OU, OS, T | AANG, UANG, SHLD, TOTL (VIEW/STOP) |
 
 ### Unit Conversion (stack-based)
 
@@ -63,6 +79,20 @@ Change a parameter anytime: `2.5 STO "Sw"`. Run `XEQ "TNSET"` to reset all to de
 | `PnlW` | Panel raw stock width (groove-to-groove horizontal span) | in |
 | `PnlH` | Panel raw stock height (groove-to-groove vertical span) | in |
 
+### Inputs & Results (BRKT)
+
+| Variable | Description | Unit |
+|----------|-------------|------|
+| `U` | Upright / wall leg length | in |
+| `S` | Shelf / desktop leg length | in |
+| `OU` | Offset along upright leg | in |
+| `OS` | Offset along shelf / desktop leg | in |
+| `T` | Thickness of wall and desktop mating members (determines tenon length) | in |
+| `AANG` | Angle where bracket meets the shelf / desktop | degrees |
+| `UANG` | Angle where bracket meets the upright / wall | degrees |
+| `SHLD` | Shoulder-to-shoulder length along the bracket | in |
+| `TOTL` | Total length including angled through-tenons on both ends | in |
+
 ### Flag 09
 
 Tracks whether defaults have been initialized. Prevents `TNSET` from overwriting user-modified parameters on repeat `TENON`/`RPANL` calls. Clear with `CF 09` to force re-initialization.
@@ -72,7 +102,7 @@ Tracks whether defaults have been initialized. Prevents `TNSET` from overwriting
 `XEQ "TENON"` displays a programmable menu:
 
 ```
-Page 1:  IMP  METRC  RPANL  ·  TNSET  ·
+Page 1:  IMP  METRC  RPANL  BRKT  TNSET  ·
 ```
 
 Set up your stack, then press a menu key to run that function. Press **EXIT** to leave the menu.
@@ -136,6 +166,55 @@ Stiles run the full door height: stile length $= T\_h$. No computation needed.
 > - **2 stiles:** 2-1/4" x 24"
 > - **2 rails:** 2-1/4" x 11-3/8"
 > - **1 panel:** 11-3/8" x 20-3/8"
+
+### Angled Through-Tenon Bracket — `BRKT`
+
+Computes shoulder length, miter angles, and overall tenon-to-tenon length for a diagonal bracket spanning a perpendicular upright/wall member and shelf/desktop member, where angled through-tenons pass through mating members of thickness $T$.
+
+#### Effective Legs & Shoulder Length
+
+$$A = S - O_S \qquad B = U - O_U$$
+
+$$\text{SHLD} = \sqrt{A^2 + B^2}$$
+
+#### Miter Angles
+
+$$\text{AANG} = \operatorname{atan2}(B, A) \qquad \text{UANG} = 90^\circ - \text{AANG}$$
+
+#### Total Length (Including Angled Through-Tenons)
+
+Because each tenon passes at angle $\theta$ through a mating member of perpendicular thickness $T$, the tenon length along the bracket axis is $T / \sin(\theta)$:
+
+$$\text{TOTL} = \text{SHLD} + \frac{T}{\sin(\text{AANG})} + \frac{T}{\sin(\text{UANG})}$$
+
+| Symbol | Variable | Description |
+|--------|----------|-------------|
+| $U$ | `U` | Upright / wall leg length |
+| $S$ | `S` | Shelf / desktop leg length |
+| $O\_U$ | `OU` | Offset along upright leg |
+| $O\_S$ | `OS` | Offset along shelf / desktop leg |
+| $T$ | `T` | Thickness of wall and desktop mating members |
+| $\text{AANG}$ | `AANG` | Angle at shelf / desktop end (degrees) |
+| $\text{UANG}$ | `UANG` | Angle at upright / wall end (degrees) |
+| $\text{SHLD}$ | `SHLD` | Shoulder-to-shoulder length |
+| $\text{TOTL}$ | `TOTL` | Total length including both angled through-tenons |
+
+> **Example:** A bracket with $U = 10.5\text{"}$, $S = 13.5\text{"}$, offsets $O\_U = O\_S = 1.5\text{"}$ (giving a 9" × 12" effective triangle), and 3/4" ($T = 0.75\text{"}$) mating members:
+>
+> ```
+> XEQ "BRKT"
+>   U=10.5   R/S
+>   S=13.5   R/S
+>   OU=1.5   R/S
+>   OS=1.5   R/S
+>   T=0.75   R/S
+>     -> AANG=36.8699
+>     R/S -> UANG=53.1301
+>     R/S -> SHLD=15.0
+>     R/S -> TOTL=17.1875        @ XEQ "IMP" -> 17 3/16"
+> ```
+>
+> Desktop tenon: $0.75 / \sin(36.8699^\circ) = 1.25\text{"}$ (1-1/4"). Upright tenon: $0.75 / \sin(53.1301^\circ) = 0.9375\text{"}$ (15/16"). Total: $15 + 1.25 + 0.9375 = 17.1875\text{"}$ (17-3/16").
 
 ### Decimal to Imperial Fraction — `IMP`
 

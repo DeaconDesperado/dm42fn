@@ -58,6 +58,7 @@ Or use the menu: `XEQ "TENON"` then press a menu key.
 |---------|-------------|--------|---------|
 | **RPANL** | Raised panel door dimensions | Y=Tw, X=Th | Rcut, PnlW, PnlH (VIEW/STOP) |
 | **BRKT** | Angled through-tenon bracket layout | INPUT U, S, OU, OS, T | AANG, UANG, SHLD, TOTL (VIEW/STOP) |
+| **BRKS** | Bracket angle/offset equation (`SOLVER`) | Any 4 of U, S, OU, OS, AANG | Solves for the 5th (shared with `BRKT`) |
 | **PACK** | Evenly pack N objects in linear space | INPUT L, W, G, N | EDGE, C1..CN (VIEW/AVIEW/STOP) |
 
 ### Unit Conversion (stack-based)
@@ -243,6 +244,23 @@ $$\text{TOTL} = \text{SHLD} + \frac{T}{\sin(\text{AANG})} + \frac{T}{\sin(\text{
 > ```
 >
 > Desktop tenon: $0.75 / \sin(36.8699^\circ) = 1.25\text{"}$ (1-1/4"). Upright tenon: $0.75 / \sin(53.1301^\circ) = 0.9375\text{"}$ (15/16"). Total: $15 + 1.25 + 0.9375 = 17.1875\text{"}$ (17-3/16").
+
+### Bracket Angle / Offset Solver — `BRKS` (`SOLVER`)
+
+A companion to `BRKT` designed for the DM42's built-in **SOLVER** (`shift` + `7`). Models the leg-and-angle relationship as a single equation:
+
+$$(U - O_U) - (S - O_S)\tan(\text{AANG}) = 0$$
+
+Enter any 4 of `U`, `S`, `OU`, `OS`, `AANG` and press the softkey for the 5th to solve for it. Because `BRKS` shares the same global variables as `BRKT`, you can immediately run `XEQ "BRKT"` afterward and press `R/S` through the pre-filled prompts to compute `UANG`, `SHLD`, and `TOTL`.
+
+> **Example:** Given $U = 10.5\text{"}$, $S = 13.5\text{"}$, $O\_U = 1.5\text{"}$, and a desired brace angle $\text{AANG} = 45^\circ$, find $O\_S$:
+>
+> ```
+> shift+7 (SOLVER) -> BRKS
+>   10.5 [U]   13.5 [S]   1.5 [OU]   45 [AANG]
+>   [OS] -> 4.5                  @ OS=4.5" gives a 9" x 9" (45°) triangle
+> XEQ "BRKT"                     @ R/S through pre-filled values for SHLD & TOTL
+> ```
 
 ### Evenly Pack Objects in Linear Space — `PACK`
 

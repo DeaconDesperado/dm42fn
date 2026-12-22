@@ -15,6 +15,7 @@
 @ Angled bracket with through-tenons:
 @   XEQ "BRKT"                   (INPUT U, S, OU, OS, T)
 @     -> AANG, UANG, SHLD, TOTL  (R/S between)
+@   SOLVER -> BRKS               (solve any of U, S, OU, OS, AANG)
 @
 @ Evenly pack N objects in linear space:
 @   XEQ "PACK"                   (INPUT L, W, G, N)
@@ -180,6 +181,35 @@ VIEW "SHLD"
 STOP
 VIEW "TOTL"
 STOP
+RTN
+END
+
+@ --------------------------------------------
+@ BRKS - Bracket Angle/Offset Solver (SOLVER)
+@ Companion to BRKT for DM42 built-in SOLVER.
+@ Solves for any 1 of U, S, OU, OS, AANG
+@ given the other 4:
+@   (U - OU) - (S - OS) * tan(AANG) = 0
+@
+@ Use: shift+7 (SOLVER) -> BRKS
+@ Enter any 4 variables, press unknown to solve.
+@ Shares U, S, OU, OS, AANG with BRKT.
+@ --------------------------------------------
+LBL "BRKS"
+MVAR "U"
+MVAR "S"
+MVAR "OU"
+MVAR "OS"
+MVAR "AANG"
+DEG
+RCL "U"
+RCL- "OU"
+RCL "S"
+RCL- "OS"
+RCL "AANG"
+TAN
+*
+-
 RTN
 END
 

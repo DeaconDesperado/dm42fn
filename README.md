@@ -8,7 +8,7 @@ A collection of HP-42S/DM42 program suites organized by domain. Each subdirector
 |-----------|----------|-------------|
 | [build/](build/) | 9 | Building construction — rafter sizing (pitch, degrees, or direct), birdsmouth layout, plumb cut angles, overhang |
 | [solar/](solar/) | 14 | Off-grid solar power sizing — energy budgeting, battery capacity, solar array sizing, inverter headroom, plus hardware engineering checks |
-| [tenon/](tenon/) | 6 | Woodworking joinery — raised panel door dimensioning, angled through-tenon bracket layout, decimal-to-imperial-fraction conversion |
+| [tenon/](tenon/) | 7 | Woodworking joinery — raised panel door dimensioning, angled through-tenon bracket layout, linear object spacing, decimal-to-imperial-fraction conversion |
 
 ## Loading Programs
 

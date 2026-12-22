@@ -1,6 +1,6 @@
 # TENON — Woodworking Joinery Calculator Suite for DM42
 
-A set of HP-42S/DM42 programs for dimensioning frame-and-panel joinery, angled through-tenon brackets, and woodshop calculations. Default parameters are based on the Ogee 91-501 rail-and-stile router bit set (7/16" groove depth, 1/4" slot thickness).
+A set of HP-42S/DM42 programs for dimensioning frame-and-panel joinery, angled through-tenon brackets, linear layout/spacing, and woodshop calculations. Default parameters are based on the Ogee 91-501 rail-and-stile router bit set (7/16" groove depth, 1/4" slot thickness).
 
 ## Quick Start
 
@@ -27,6 +27,20 @@ XEQ "BRKT"                     @ prompt for U, S, OU, OS, T
     -> TOTL=17.1875            @ XEQ "IMP" -> Z=17, Y=3, X=16 (17 3/16")
 ```
 
+Evenly pack `N` objects in a linear space (e.g., 3 cabinets on a 96" wall):
+
+```
+XEQ "PACK"                     @ prompt for L, W, G, N
+  L=96    R/S                  @ total linear space
+  W=24    R/S                  @ object width
+  G=3     R/S                  @ gap between adjacent objects
+  N=3     R/S                  @ number of objects
+    -> EDGE=9                  @ end margin on each side (R/S)
+    -> C1=21                   @ center of object 1 (R/S)
+    -> C2=48                   @ center of object 2 (R/S)
+    -> C3=75                   @ center of object 3 (R/S)
+```
+
 Decimal to fraction:
 
 ```
@@ -44,6 +58,7 @@ Or use the menu: `XEQ "TENON"` then press a menu key.
 |---------|-------------|--------|---------|
 | **RPANL** | Raised panel door dimensions | Y=Tw, X=Th | Rcut, PnlW, PnlH (VIEW/STOP) |
 | **BRKT** | Angled through-tenon bracket layout | INPUT U, S, OU, OS, T | AANG, UANG, SHLD, TOTL (VIEW/STOP) |
+| **PACK** | Evenly pack N objects in linear space | INPUT L, W, G, N | EDGE, C1..CN (VIEW/AVIEW/STOP) |
 
 ### Unit Conversion (stack-based)
 
@@ -93,6 +108,19 @@ Change a parameter anytime: `2.5 STO "Sw"`. Run `XEQ "TNSET"` to reset all to de
 | `SHLD` | Shoulder-to-shoulder length along the bracket | in |
 | `TOTL` | Total length including angled through-tenons on both ends | in |
 
+### Inputs & Results (PACK)
+
+| Variable | Description | Unit |
+|----------|-------------|------|
+| `L` | Total available linear space | in |
+| `W` | Width of each object | in |
+| `G` | Gap between adjacent objects | in |
+| `N` | Number of objects ($N \ge 1$) | count |
+| `D` | Center-to-center pitch ($W + G$) | in |
+| `SPAN` | Total occupied span ($N \cdot W + (N - 1) \cdot G$) | in |
+| `EDGE` | End margin on each side (negative = overflow per side) | in |
+| `POS` | Center position of the currently displayed object (also in X at each `STOP`) | in |
+
 ### Flag 09
 
 Tracks whether defaults have been initialized. Prevents `TNSET` from overwriting user-modified parameters on repeat `TENON`/`RPANL` calls. Clear with `CF 09` to force re-initialization.
@@ -102,7 +130,7 @@ Tracks whether defaults have been initialized. Prevents `TNSET` from overwriting
 `XEQ "TENON"` displays a programmable menu:
 
 ```
-Page 1:  IMP  METRC  RPANL  BRKT  TNSET  ·
+Page 1:  IMP  METRC  RPANL  BRKT  PACK  TNSET
 ```
 
 Set up your stack, then press a menu key to run that function. Press **EXIT** to leave the menu.
@@ -215,6 +243,53 @@ $$\text{TOTL} = \text{SHLD} + \frac{T}{\sin(\text{AANG})} + \frac{T}{\sin(\text{
 > ```
 >
 > Desktop tenon: $0.75 / \sin(36.8699^\circ) = 1.25\text{"}$ (1-1/4"). Upright tenon: $0.75 / \sin(53.1301^\circ) = 0.9375\text{"}$ (15/16"). Total: $15 + 1.25 + 0.9375 = 17.1875\text{"}$ (17-3/16").
+
+### Evenly Pack Objects in Linear Space — `PACK`
+
+Centers $N$ identical objects of width $W$ separated by fixed gaps $G$ inside a linear span $L$ (for example, spacing wall cabinets on French cleats, hooks, shelves, or drawer pulls).
+
+#### Pitch, Span & End Margin
+
+$$D = W + G$$
+
+$$\text{SPAN} = N \cdot W + (N - 1) \cdot G$$
+
+$$\text{EDGE} = \frac{L - \text{SPAN}}{2}$$
+
+If $\text{SPAN} > L$, $\text{EDGE}$ (and potentially $C_1$) will be negative — negative outcomes indicate that the objects and gaps exhaust the available space $L$, with $\text{EDGE}$ reporting the exact overflow per side. Inputs are not validated; `PACK` assumes $L > 0$, $W > 0$, $G \ge 0$, and integer $N \ge 1$.
+
+#### Object Center Positions
+
+$$C_k = \text{EDGE} + \frac{W}{2} + (k - 1) \cdot D \qquad (k = 1, 2, \dots, N)$$
+
+At each `STOP`, the displayed value is also left in the `X` register so you can run `XEQ "IMP"` immediately to convert it to an imperial fraction before pressing `R/S` for the next position.
+
+| Symbol | Variable | Description |
+|--------|----------|-------------|
+| $L$ | `L` | Total available linear space |
+| $W$ | `W` | Width of each object |
+| $G$ | `G` | Fixed gap between adjacent objects |
+| $N$ | `N` | Number of objects ($N \ge 1$) |
+| $D$ | `D` | Center-to-center spacing (pitch) |
+| $\text{SPAN}$ | `SPAN` | Total width occupied by all objects and gaps |
+| $\text{EDGE}$ | `EDGE` | Distance from each end of $L$ to the outer edge of the first/last object |
+| $C\_k$ | `POS` | Center position of the $k$-th object measured from the left end |
+
+> **Example:** Three 24" cabinets with 3" gaps centered on a 96" wall:
+>
+> ```
+> XEQ "PACK"
+>   L=96    R/S
+>   W=24    R/S
+>   G=3     R/S
+>   N=3     R/S
+>     -> EDGE=9
+>     R/S -> C1=21
+>     R/S -> C2=48
+>     R/S -> C3=75
+> ```
+>
+> Pitch $D = 27\text{"}$, total span $\text{SPAN} = 78\text{"}$, leaving 9" on each end. Works identically for even counts (e.g., $L=96, W=18, G=2.5, N=4 \rightarrow \text{EDGE}=8.25, C\_1=17.25, C\_2=37.75, C\_3=58.25, C\_4=78.75$).
 
 ### Decimal to Imperial Fraction — `IMP`
 

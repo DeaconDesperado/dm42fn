@@ -15,16 +15,18 @@ XEQ "TNSET"                    @ initialize defaults (run once)
 Angled through-tenon bracket:
 
 ```
-XEQ "BRKT"                     @ prompt for U, S, OU, OS, T
+XEQ "BRKT"                     @ prompt for U, S, OU, OS, T, W
   U=10.5  R/S                  @ upright/wall span
   S=13.5  R/S                  @ shelf/desktop span
-  OU=1.5  R/S                  @ upright offset
-  OS=1.5  R/S                  @ shelf/desktop offset
+  OU=1.5  R/S                  @ upright offset (to brace centerline)
+  OS=1.5  R/S                  @ shelf/desktop offset (to brace centerline)
   T=0.75  R/S                  @ wall & desktop member thickness
+  W=1.5   R/S                  @ brace width in bracket plane (0 for centerline)
     -> AANG=36.8699            @ desktop-end angle (R/S)
     -> UANG=53.1301            @ upright-end angle (R/S)
-    -> SHLD=15.0               @ shoulder-to-shoulder length (R/S)
-    -> TOTL=17.1875            @ XEQ "IMP" -> Z=17, Y=3, X=16 (17 3/16")
+    -> SSHRT=13.4375           @ short-to-short shoulder (XEQ "IMP" -> 13 7/16")
+    -> SLONG=16.5625           @ long-to-long shoulder (XEQ "IMP" -> 16 9/16")
+    -> TOTL=18.75              @ overall blank length (XEQ "IMP" -> 18 3/4")
 ```
 
 Evenly pack `N` objects in a linear space (e.g., 3 cabinets on a 96" wall):
@@ -57,7 +59,7 @@ Or use the menu: `XEQ "TENON"` then press a menu key.
 | Program | Description | Inputs | Outputs |
 |---------|-------------|--------|---------|
 | **RPANL** | Raised panel door dimensions | Y=Tw, X=Th | Rcut, PnlW, PnlH (VIEW/STOP) |
-| **BRKT** | Angled through-tenon bracket layout | INPUT U, S, OU, OS, T | AANG, UANG, SHLD, TOTL (VIEW/STOP) |
+| **BRKT** | Angled through-tenon bracket layout | INPUT U, S, OU, OS, T, W | AANG, UANG, SSHRT, SLONG, TOTL (VIEW/STOP) |
 | **BRKS** | Bracket angle/offset equation (`SOLVER`) | Any 4 of U, S, OU, OS, AANG | Solves for the 5th (shared with `BRKT`) |
 | **PACK** | Evenly pack N objects in linear space | INPUT L, W, G, N | EDGE, C1..CN (VIEW/AVIEW/STOP) |
 
@@ -101,13 +103,17 @@ Change a parameter anytime: `2.5 STO "Sw"`. Run `XEQ "TNSET"` to reset all to de
 |----------|-------------|------|
 | `U` | Upright / wall leg length | in |
 | `S` | Shelf / desktop leg length | in |
-| `OU` | Offset along upright leg | in |
-| `OS` | Offset along shelf / desktop leg | in |
+| `OU` | Offset along upright leg (to brace centerline) | in |
+| `OS` | Offset along shelf / desktop leg (to brace centerline) | in |
 | `T` | Thickness of wall and desktop mating members (determines tenon length) | in |
+| `W` | Brace width in the plane of the bracket (`0` for pure centerline lengths) | in |
 | `AANG` | Angle where bracket meets the shelf / desktop | degrees |
 | `UANG` | Angle where bracket meets the upright / wall | degrees |
-| `SHLD` | Shoulder-to-shoulder length along the bracket | in |
-| `TOTL` | Total length including angled through-tenons on both ends | in |
+| `SHLD` | Centerline shoulder-to-shoulder length along the bracket | in |
+| `DELT` | Half-width miter offset `(W/2) * (1/tan(AANG) + 1/tan(UANG))` | in |
+| `SSHRT` | Short-to-short (inner) shoulder length (`SHLD - DELT`) | in |
+| `SLONG` | Long-to-long (outer) shoulder length (`SHLD + DELT`) | in |
+| `TOTL` | Overall rough blank length (`SLONG + T/sin(AANG) + T/sin(UANG)`) | in |
 
 ### Inputs & Results (PACK)
 
@@ -198,9 +204,9 @@ Stiles run the full door height: stile length $= T\_h$. No computation needed.
 
 ### Angled Through-Tenon Bracket — `BRKT`
 
-Computes shoulder length, miter angles, and overall tenon-to-tenon length for a diagonal bracket spanning a perpendicular upright/wall member and shelf/desktop member, where angled through-tenons pass through mating members of thickness $T$.
+Computes miter angles, short-to-short and long-to-long shoulder lengths, and overall rough blank length for a diagonal brace of width $W$ (in the plane of the bracket) spanning a perpendicular upright/wall member and shelf/desktop member of thickness $T$. Offsets $O\_U$ and $O\_S$ are measured inward from the outer ends of $U$ and $S$ to the **brace centerline** (set $W = 0$ for pure centerline lengths).
 
-#### Effective Legs & Shoulder Length
+#### Effective Legs & Centerline Shoulder Length
 
 $$A = S - O_S \qquad B = U - O_U$$
 
@@ -210,25 +216,41 @@ $$\text{SHLD} = \sqrt{A^2 + B^2}$$
 
 $$\text{AANG} = \operatorname{atan2}(B, A) \qquad \text{UANG} = 90^\circ - \text{AANG}$$
 
-#### Total Length (Including Angled Through-Tenons)
+#### Short & Long Shoulder Lengths
 
-Because each tenon passes at angle $\theta$ through a mating member of perpendicular thickness $T$, the tenon length along the bracket axis is $T / \sin(\theta)$:
+Each angled shoulder cut shifts the outer edge longer and the inner edge shorter by $\Delta$ relative to the centerline (brace thickness perpendicular to the bracket plane has no effect):
 
-$$\text{TOTL} = \text{SHLD} + \frac{T}{\sin(\text{AANG})} + \frac{T}{\sin(\text{UANG})}$$
+$$\Delta = \frac{W}{2}\left(\frac{1}{\tan(\text{AANG})} + \frac{1}{\tan(\text{UANG})}\right)$$
+
+$$\text{SSHRT} = \text{SHLD} - \Delta \qquad \text{SLONG} = \text{SHLD} + \Delta$$
+
+To avoid overhanging the ends of $S$ or $U$, keep $O\_S \ge \dfrac{W}{2\sin(\text{AANG})}$ and $O\_U \ge \dfrac{W}{2\sin(\text{UANG})}$.
+
+#### Overall Blank Length (Including Angled Through-Tenons)
+
+Because each tenon passes at angle $\theta$ through a mating member of perpendicular thickness $T$, the tenon length along the brace axis is $T / \sin(\theta)$. Adding both tenons to $\text{SLONG}$ gives the overall tip-to-tip blank length (exact for a 2-shoulder full-width tenon, and a safe flush-trim upper bound for a 4-shoulder tenon):
+
+$$\text{TOTL} = \text{SLONG} + \frac{T}{\sin(\text{AANG})} + \frac{T}{\sin(\text{UANG})}$$
+
+At each `STOP`, the displayed value is left in `X` so you can run `XEQ "IMP"` immediately to read the imperial fraction.
 
 | Symbol | Variable | Description |
 |--------|----------|-------------|
 | $U$ | `U` | Upright / wall leg length |
 | $S$ | `S` | Shelf / desktop leg length |
-| $O\_U$ | `OU` | Offset along upright leg |
-| $O\_S$ | `OS` | Offset along shelf / desktop leg |
+| $O\_U$ | `OU` | Offset along upright leg (to brace centerline) |
+| $O\_S$ | `OS` | Offset along shelf / desktop leg (to brace centerline) |
 | $T$ | `T` | Thickness of wall and desktop mating members |
+| $W$ | `W` | Brace width in the plane of the bracket (`0` for centerline only) |
 | $\text{AANG}$ | `AANG` | Angle at shelf / desktop end (degrees) |
 | $\text{UANG}$ | `UANG` | Angle at upright / wall end (degrees) |
-| $\text{SHLD}$ | `SHLD` | Shoulder-to-shoulder length |
-| $\text{TOTL}$ | `TOTL` | Total length including both angled through-tenons |
+| $\text{SHLD}$ | `SHLD` | Centerline shoulder-to-shoulder length |
+| $\Delta$ | `DELT` | Half-width miter offset |
+| $\text{SSHRT}$ | `SSHRT` | Short-to-short (inner) shoulder length |
+| $\text{SLONG}$ | `SLONG` | Long-to-long (outer) shoulder length |
+| $\text{TOTL}$ | `TOTL` | Overall blank length including both angled through-tenons |
 
-> **Example:** A bracket with $U = 10.5\text{"}$, $S = 13.5\text{"}$, offsets $O\_U = O\_S = 1.5\text{"}$ (giving a 9" × 12" effective triangle), and 3/4" ($T = 0.75\text{"}$) mating members:
+> **Example:** A 1-1/2" wide brace ($W = 1.5\text{"}$) with $U = 10.5\text{"}$, $S = 13.5\text{"}$, centerline offsets $O\_U = O\_S = 1.5\text{"}$ (giving a 9" × 12" effective triangle), and 3/4" ($T = 0.75\text{"}$) mating members:
 >
 > ```
 > XEQ "BRKT"
@@ -237,13 +259,15 @@ $$\text{TOTL} = \text{SHLD} + \frac{T}{\sin(\text{AANG})} + \frac{T}{\sin(\text{
 >   OU=1.5   R/S
 >   OS=1.5   R/S
 >   T=0.75   R/S
+>   W=1.5    R/S
 >     -> AANG=36.8699
 >     R/S -> UANG=53.1301
->     R/S -> SHLD=15.0
->     R/S -> TOTL=17.1875        @ XEQ "IMP" -> 17 3/16"
+>     R/S -> SSHRT=13.4375       @ XEQ "IMP" -> 13 7/16"
+>     R/S -> SLONG=16.5625       @ XEQ "IMP" -> 16 9/16"
+>     R/S -> TOTL=18.75          @ XEQ "IMP" -> 18 3/4"
 > ```
 >
-> Desktop tenon: $0.75 / \sin(36.8699^\circ) = 1.25\text{"}$ (1-1/4"). Upright tenon: $0.75 / \sin(53.1301^\circ) = 0.9375\text{"}$ (15/16"). Total: $15 + 1.25 + 0.9375 = 17.1875\text{"}$ (17-3/16").
+> Centerline `SHLD` $= 15\text{"}$, $\Delta = 1.5625\text{"}$ (1-9/16"), desktop tenon $= 1.25\text{"}$ (1-1/4"), upright tenon $= 0.9375\text{"}$ (15/16"), overall blank $= 16.5625 + 1.25 + 0.9375 = 18.75\text{"}$ (18-3/4").
 
 ### Bracket Angle / Offset Solver — `BRKS` (`SOLVER`)
 

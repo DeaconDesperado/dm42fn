@@ -13,8 +13,8 @@
 @     -> PnlH=20.375             (XEQ "IMP" -> 20 3/8)
 @
 @ Angled bracket with through-tenons:
-@   XEQ "BRKT"                   (INPUT U, S, OU, OS, T)
-@     -> AANG, UANG, SHLD, TOTL  (R/S between)
+@   XEQ "BRKT"                   (INPUT U, S, OU, OS, T, W)
+@     -> AANG, UANG, SSHRT, SLONG, TOTL (R/S between)
 @   SOLVER -> BRKS               (solve any of U, S, OU, OS, AANG)
 @
 @ Evenly pack N objects in linear space:
@@ -130,19 +130,24 @@ END
 
 @ --------------------------------------------
 @ BRKT - Angled Through-Tenon Bracket Layout
-@ Computes miter angles, shoulder length, and
-@ overall length (including angled tenons) for
-@ a diagonal brace meeting a wall/upright and
-@ desktop/shelf of thickness T.
+@ Computes miter angles, short/long shoulder
+@ lengths, and overall blank length for a
+@ diagonal brace of width W (in bracket plane)
+@ with through-tenons into members of thickness T.
+@ OU, OS are measured to the brace centerline
+@ (set W=0 for pure centerline lengths).
 @
 @ Effective legs: B = U - OU, A = S - OS
-@   SHLD = sqrt(A^2 + B^2)
-@   AANG = atan2(B, A), UANG = 90 - AANG
-@   TOTL = SHLD + T/sin(AANG) + T/sin(UANG)
+@   SHLD  = sqrt(A^2 + B^2)
+@   AANG  = atan2(B, A), UANG = 90 - AANG
+@   DELT  = (W/2) * (1/tan(AANG) + 1/tan(UANG))
+@   SSHRT = SHLD - DELT, SLONG = SHLD + DELT
+@   TOTL  = SLONG + T/sin(AANG) + T/sin(UANG)
 @
-@ INPUT: U, S, OU, OS, T
-@ Displays: AANG, UANG, SHLD, TOTL (R/S between)
-@ Stores: AANG, UANG, SHLD, TOTL
+@ INPUT: U, S, OU, OS, T, W
+@ Displays: AANG, UANG, SSHRT, SLONG, TOTL
+@ X holds displayed value at each STOP (IMP ok)
+@ Stores: SHLD, AANG, UANG, DELT, SSHRT, SLONG, TOTL
 @ --------------------------------------------
 LBL "BRKT"
 DEG
@@ -151,6 +156,7 @@ INPUT "S"
 INPUT "OU"
 INPUT "OS"
 INPUT "T"
+INPUT "W"
 RCL "U"
 RCL- "OU"
 RCL "S"
@@ -162,6 +168,23 @@ STO "AANG"
 90
 RCL- "AANG"
 STO "UANG"
+RCL "AANG"
+TAN
+1/X
+RCL "UANG"
+TAN
+1/X
++
+RCL* "W"
+2
+/
+STO "DELT"
+RCL "SHLD"
+RCL- "DELT"
+STO "SSHRT"
+RCL "SHLD"
+RCL+ "DELT"
+STO "SLONG"
 RCL "T"
 RCL "AANG"
 SIN
@@ -171,14 +194,21 @@ RCL "UANG"
 SIN
 /
 +
-RCL+ "SHLD"
+RCL+ "SLONG"
 STO "TOTL"
+RCL "AANG"
 VIEW "AANG"
 STOP
+RCL "UANG"
 VIEW "UANG"
 STOP
-VIEW "SHLD"
+RCL "SSHRT"
+VIEW "SSHRT"
 STOP
+RCL "SLONG"
+VIEW "SLONG"
+STOP
+RCL "TOTL"
 VIEW "TOTL"
 STOP
 RTN

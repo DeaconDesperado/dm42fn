@@ -101,10 +101,10 @@ Change a parameter anytime: `2.5 STO "Sw"`. Run `XEQ "TNSET"` to reset all to de
 
 | Variable | Description | Unit |
 |----------|-------------|------|
-| `U` | Upright / wall leg length | in |
-| `S` | Shelf / desktop leg length | in |
-| `OU` | Offset along upright leg (to brace centerline) | in |
-| `OS` | Offset along shelf / desktop leg (to brace centerline) | in |
+| `U` | Upright / wall inside face length (inside corner to outer end) | in |
+| `S` | Shelf / desktop inside face length (inside corner to outer end) | in |
+| `OU` | Setback inward from outer end of `U` to brace centerline | in |
+| `OS` | Setback inward from outer end of `S` to brace centerline | in |
 | `T` | Thickness of wall and desktop mating members (determines tenon length) | in |
 | `W` | Brace width in the plane of the bracket (`0` for pure centerline lengths) | in |
 | `AANG` | Angle where bracket meets the shelf / desktop | degrees |
@@ -204,7 +204,38 @@ Stiles run the full door height: stile length $= T\_h$. No computation needed.
 
 ### Angled Through-Tenon Bracket — `BRKT`
 
-Computes miter angles, short-to-short and long-to-long shoulder lengths, and overall rough blank length for a diagonal brace of width $W$ (in the plane of the bracket) spanning a perpendicular upright/wall member and shelf/desktop member of thickness $T$. Offsets $O\_U$ and $O\_S$ are measured inward from the outer ends of $U$ and $S$ to the **brace centerline** (set $W = 0$ for pure centerline lengths).
+Computes miter angles, short-to-short and long-to-long shoulder lengths, and overall rough blank length for a diagonal brace of width $W$ (in the plane of the bracket) spanning a perpendicular upright/wall member and shelf/desktop member of thickness $T$. `U` and `S` are **inside-face lengths** (from the inside corner to each free end, independent of how the corner joint is rabbeted or butted). Offsets `OU` and `OS` are measured inward from the free ends of `U` and `S` to the **brace centerline** (set `W = 0` for pure centerline lengths).
+
+```
+  ┌────────────────────────────────────────────┐ ▲
+  │            Desktop / Shelf (S)             │ T
+  ├────┬───────────────────────────────────────┘ ▼
+  │    │◀────────── S (inside face) ──────────▶│
+  │    │◀──── A = S - OS ────▶│◀───── OS ─────▶│
+  │    │ (inside corner)     ╱ AANG
+  │  U │                  ╱
+  │    │               ╱  SHLD (brace centerline)
+  │    │ B = U - OU ╱
+  │    │         ╱
+  │    │   UANG╱
+  │    │◀── tick (OU from bottom)
+  │    │ ▲
+  │    │ │ OU
+  │    │ ▼
+  └────┘
+  ◀─T─▶
+```
+
+```
+                 SSHRT = SHLD - Δ (inner edge)
+              ╱──────────────────────────────╲       ▲
+            ╱  UANG    SHLD (centerline)  AANG ╲     W (brace width)
+          ╱──────────────────────────────────────╲   ▼
+                SLONG = SHLD + Δ (outer edge)
+
+  │◀─ T/sin(UANG) ─▶│◀────── SLONG ──────▶│◀─ T/sin(AANG) ─▶│
+  │◀──────────────────────── TOTL ─────────────────────────▶│
+```
 
 #### Effective Legs & Centerline Shoulder Length
 
@@ -236,10 +267,10 @@ At each `STOP`, the displayed value is left in `X` so you can run `XEQ "IMP"` im
 
 | Symbol | Variable | Description |
 |--------|----------|-------------|
-| $U$ | `U` | Upright / wall leg length |
-| $S$ | `S` | Shelf / desktop leg length |
-| $O\_U$ | `OU` | Offset along upright leg (to brace centerline) |
-| $O\_S$ | `OS` | Offset along shelf / desktop leg (to brace centerline) |
+| $U$ | `U` | Upright / wall inside face length (inside corner to outer end) |
+| $S$ | `S` | Shelf / desktop inside face length (inside corner to outer end) |
+| $O\_U$ | `OU` | Setback inward from outer end of `U` to brace centerline |
+| $O\_S$ | `OS` | Setback inward from outer end of `S` to brace centerline |
 | $T$ | `T` | Thickness of wall and desktop mating members |
 | $W$ | `W` | Brace width in the plane of the bracket (`0` for centerline only) |
 | $\text{AANG}$ | `AANG` | Angle at shelf / desktop end (degrees) |

@@ -134,8 +134,9 @@ END
 @ lengths, and overall blank length for a
 @ diagonal brace of width W (in bracket plane)
 @ with through-tenons into members of thickness T.
-@ OU, OS are measured to the brace centerline
-@ (set W=0 for pure centerline lengths).
+@ U, S are inside-face lengths (corner to free end)
+@ OU, OS are setbacks inward from free ends of U, S
+@ to the brace centerline (W=0 for centerline only).
 @
 @ Effective legs: B = U - OU, A = S - OS
 @   SHLD  = sqrt(A^2 + B^2)

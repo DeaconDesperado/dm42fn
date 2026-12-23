@@ -115,9 +115,14 @@ def parse_readme_variables(readme_path: str):
     return sections
 
 
+def esc(text: str) -> str:
+    """Escape only &, <, > (the exact entity subset used in stock dm42help.htm)."""
+    return html.escape(text, quote=False)
+
+
 def format_doc_line(line: str) -> str:
     """Escape a comment line and bold leading metadata labels."""
-    escaped = html.escape(line)
+    escaped = esc(line)
     m = re.match(r"^([A-Za-z][A-Za-z0-9 /]*:)(\s+.*)$", escaped)
     if m:
         return f"<b>{m.group(1)}</b>{m.group(2)}"
@@ -131,23 +136,23 @@ def render_suite(src_path: str) -> str:
     var_sections = parse_readme_variables(readme_path)
 
     out = []
-    out.append(f'<h2 id="dm42fn_{suite}">{html.escape(suite)}</h2>')
+    out.append(f'<h2 id="dm42fn_{suite}">{esc(suite)}</h2>')
 
-    # Quick jump list for this suite
+    # Quick jump list for this suite (space-separated links like stock A-Z index)
     links = []
     if var_sections:
         links.append(f'<a href="#dm42fn_{suite}_vars">Variables</a>')
     for fname, _, _ in funcs:
         anchor = f"dm42fn_{suite}_{re.sub(r'[^A-Za-z0-9_]', '', fname)}"
-        links.append(f'<a href="#{anchor}">{html.escape(fname)}</a>')
+        links.append(f'<a href="#{anchor}">{esc(fname)}</a>')
     out.append("<ul>")
-    out.append(f'<li>{" &middot; ".join(links)}</li>')
+    out.append(f'<li>{" &nbsp; ".join(links)}</li>')
     out.append("</ul><br>")
 
     # Functions
     for fname, title, lines in funcs:
         anchor = f"dm42fn_{suite}_{re.sub(r'[^A-Za-z0-9_]', '', fname)}"
-        out.append(f'<h3 id="{anchor}">{html.escape(title)}</h3>')
+        out.append(f'<h3 id="{anchor}">{esc(title)}</h3>')
         for line in lines:
             if line.strip() == "":
                 out.append("<br>")
@@ -155,21 +160,21 @@ def render_suite(src_path: str) -> str:
                 out.append(f"{format_doc_line(line)}<br>")
         out.append("<br>")
 
-    # Variable tables from README.md
+    # Variable definitions from README.md (bulleted list for crisp DM42 rendering)
     if var_sections:
-        out.append(f'<h3 id="dm42fn_{suite}_vars">{html.escape(suite)} &mdash; Variables</h3>')
+        out.append(f'<h3 id="dm42fn_{suite}_vars">{esc(suite)} - Variables</h3>')
         for sub_title, rows in var_sections:
-            out.append(f"<b>{html.escape(sub_title)}</b><br>")
-            out.append("<table><tbody>")
+            out.append(f"<b>{esc(sub_title)}</b>")
+            out.append("<ul>")
             for cells in rows:
-                name = html.escape(cells[0])
-                desc = html.escape(cells[1]) if len(cells) > 1 else ""
-                extra = html.escape(cells[2]) if len(cells) > 2 and cells[2] else ""
+                name = esc(cells[0])
+                desc = esc(cells[1]) if len(cells) > 1 else ""
+                extra = esc(cells[2]) if len(cells) > 2 and cells[2] else ""
                 detail = f"{desc} ({extra})" if extra else desc
-                out.append(f"<tr><td><b>{name}</b></td><td>{detail}</td></tr>")
-            out.append("</tbody></table><br>")
+                out.append(f"<li><b>{name}</b> - {detail}</li>")
+            out.append("</ul><br>")
 
-    out.append(f'<a href="#dm42fn_{suite}">{html.escape(suite)}</a> &middot; <a href="#Home">Contents</a><br><br>')
+    out.append(f'<a href="#dm42fn_{suite}">{esc(suite)}</a> &nbsp; <a href="#Home">Contents</a><br><br>')
     return "\n".join(out)
 
 
@@ -223,7 +228,7 @@ def main():
             "td {vertical-align: top; padding-right: 2em;}",
             "</style>",
             "</head><body>",
-            '<h1 id="Top">dm42fn &mdash; Function Library</h1>',
+            '<h1 id="Top">dm42fn - Function Library</h1>',
             '<h2 id="Home">Contents</h2>',
             "<ul>",
         ]
